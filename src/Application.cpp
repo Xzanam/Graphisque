@@ -2,34 +2,47 @@
 
 #include "Equations.h"
 
-
-
-Application::Application(const std::string& title , int width , int height) : title(title), 
-                                                                              WIN_WIDTH(width), WIN_HEIGHT(height), window(nullptr), _lastX(width/2.0f), _lastY(height/2.0f), _isCursorHidden(false),
-                                                                              _isDevCamEnabled(false)
-{ 
-    std::cout << "Application started with title: " << title 
-              << ", width: " << width 
+Application::Application(const std::string &title, int width, int height) : title(title),
+                                                                            WIN_WIDTH(width), WIN_HEIGHT(height), window(nullptr), _lastX(width / 2.0f), _lastY(height / 2.0f), _isCursorHidden(false),
+                                                                            _isDevCamEnabled(false)
+{
+    std::cout << "Application started with title: " << title
+              << ", width: " << width
               << ", height: " << height << std::endl;
     this->init();
 }
 
-Application* Application::getApplicationPtr(GLFWwindow* window) { 
-    return static_cast<Application*>(glfwGetWindowUserPointer(window));
+Application::Application(const AppSpecs specs) :_specs(specs), window(nullptr), _lastX(specs.width / 2.0f), _lastY(specs.height / 2.0f), _isCursorHidden(false),
+                                                 _isDevCamEnabled(false)
+{
+    title = specs.title;  // Temporary fix for the ongoing  update
+    WIN_HEIGHT = specs.height;
+    WIN_WIDTH = specs.width;
+    std::cout << "Application started with title: " << title
+              << ", width: " << WIN_WIDTH
+              << ", height: " << WIN_HEIGHT << std::endl;
+    this->init();
 }
 
-bool Application::init() { 
+Application *Application::getApplicationPtr(GLFWwindow *window)
+{
+    return static_cast<Application *>(glfwGetWindowUserPointer(window));
+}
 
-    //Initialize GLFW and create a window
-    std::cout << "Initializing application..." << std::endl; 
+bool Application::init()
+{
+
+    // Initialize GLFW and create a window
+    std::cout << "Initializing application..." << std::endl;
     initGLFW();
-    //Load OpenGL functions using GLAD
-    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc> (glfwGetProcAddress))) {
-        std::cerr << "Failed to initialize GLAD!" << std::endl; 
-        return false; 
-    } 
+    // Load OpenGL functions using GLAD
+    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
+    {
+        std::cerr << "Failed to initialize GLAD!" << std::endl;
+        return false;
+    }
     glViewport(0, 0, WIN_WIDTH, WIN_HEIGHT); // Set the viewport to the window size
-    glEnable(GL_DEPTH_TEST); // Enable depth testing for 3D rendering
+    glEnable(GL_DEPTH_TEST);                 // Enable depth testing for 3D rendering
     _isCursorHidden = true;
 
     devCamera = std::make_unique<Camera>(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f));
@@ -46,133 +59,145 @@ bool Application::init() {
     return true;
 }
 
-bool Application::initGLFW() {
-    if (!glfwInit()) { 
-        std::cerr << "Failed to initialize GLFW!" << std::endl; 
-        return false; 
+bool Application::initGLFW()
+{
+    if (!glfwInit())
+    {
+        std::cerr << "Failed to initialize GLFW!" << std::endl;
+        return false;
     }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_SAMPLES, 4);
 
-    //create window
-    this->window = glfwCreateWindow(WIN_WIDTH, WIN_HEIGHT, title.c_str(), nullptr, nullptr); 
-    if(this->window == nullptr) {
-        std::cerr << "Failed to create GLFW window!" << std::endl; 
-        glfwTerminate(); 
-        return false; 
+    // create window
+    this->window = glfwCreateWindow(WIN_WIDTH, WIN_HEIGHT, title.c_str(), nullptr, nullptr);
+    if (this->window == nullptr)
+    {
+        std::cerr << "Failed to create GLFW window!" << std::endl;
+        glfwTerminate();
+        return false;
     }
-    std::cout<< "GLFW initialized and window created successfully!" << std::endl;
-    glfwSetWindowUserPointer(window , this);
+    std::cout << "GLFW initialized and window created successfully!" << std::endl;
+    glfwSetWindowUserPointer(window, this);
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     glfwMakeContextCurrent(this->window);
     return true;
 }
 
-bool Application::initShader() { 
-    try {
+bool Application::initShader()
+{
+    try
+    {
         _mainShader = std::make_unique<Shader>("./shaders/vertex.vert", "./shaders/fragment.frag");
-        glm::mat4 projection = glm::perspective(glm::radians(45.0f),  (float) WIN_WIDTH /  WIN_HEIGHT, 0.1f, 100.0f);
+        glm::mat4 projection = glm::perspective(glm::radians(45.0f), (float)WIN_WIDTH / WIN_HEIGHT, 0.1f, 100.0f);
         _mainShader->use();
         _mainShader->setMat4("model", glm::mat4(1.0f));
         _mainShader->setMat4("projection", projection);
         std::cout << "Shader initialized successfully!" << std::endl;
 
         return true;
-    } catch (const std::exception& e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cerr << "Failed to initialize shader: " << e.what() << std::endl;
         return false;
     }
-
 }
 
-void Application::initGrid3D() { 
+void Application::initGrid3D()
+{
     // GridConfig config;
     // grid3D = std::make_shared<Grid3D>(config, _mainShader);
-    axes = std::make_unique<Axes>(10.0f, 0.1f, 0.8f, 0.4f,true);
-    equation= std::make_unique<Equation>();
+    axes = std::make_unique<Axes>(10.0f, 0.1f, 0.8f, 0.4f, true);
+    equation = std::make_unique<Equation>();
 }
 
-bool Application::initImgui() {
+bool Application::initImgui()
+{
     ImGui::CreateContext();
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     return true;
 }
 
-
-
-void Application::processInput(float deltaTime) { 
-    if (glfwGetKey(this->window, GLFW_KEY_ESCAPE) == GLFW_PRESS) { 
-        glfwSetWindowShouldClose(this->window, true); 
-        
+void Application::processInput(float deltaTime)
+{
+    if (glfwGetKey(this->window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+    {
+        glfwSetWindowShouldClose(this->window, true);
     }
-    if(_isDevCamEnabled) { 
-        if(glfwGetKey(this->window, GLFW_KEY_W) == GLFW_PRESS) { 
+    if (_isDevCamEnabled)
+    {
+        if (glfwGetKey(this->window, GLFW_KEY_W) == GLFW_PRESS)
+        {
             devCamera->handleCameraMovement(FORWARD, deltaTime);
-
-        } 
-        if(glfwGetKey(this->window, GLFW_KEY_S) == GLFW_PRESS) { 
+        }
+        if (glfwGetKey(this->window, GLFW_KEY_S) == GLFW_PRESS)
+        {
             devCamera->handleCameraMovement(BACKWARD, deltaTime);
         }
-        if(glfwGetKey(this->window, GLFW_KEY_A) == GLFW_PRESS) { 
+        if (glfwGetKey(this->window, GLFW_KEY_A) == GLFW_PRESS)
+        {
             devCamera->handleCameraMovement(LEFT, deltaTime);
         }
-        if(glfwGetKey(this->window, GLFW_KEY_D) == GLFW_PRESS) { 
+        if (glfwGetKey(this->window, GLFW_KEY_D) == GLFW_PRESS)
+        {
             devCamera->handleCameraMovement(RIGHT, deltaTime);
-        }   
-        if(glfwGetKey(this->window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) { 
+        }
+        if (glfwGetKey(this->window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS)
+        {
             devCamera->handleCameraMovement(DOWN, deltaTime);
-        }   
-        if(glfwGetKey(this->window,GLFW_KEY_SPACE ) == GLFW_PRESS) { 
+        }
+        if (glfwGetKey(this->window, GLFW_KEY_SPACE) == GLFW_PRESS)
+        {
             devCamera->handleCameraMovement(UP, deltaTime);
-        }   
-        if(glfwGetKey(this->window,GLFW_KEY_H) == GLFW_PRESS) { 
+        }
+        if (glfwGetKey(this->window, GLFW_KEY_H) == GLFW_PRESS)
+        {
         }
     }
-
 }
 
-
-void Application::render(float deltaTime){ 
-    // std::cout << "Rendering..." << std::endl;    
+void Application::render(float deltaTime)
+{
+    // std::cout << "Rendering..." << std::endl;
     // grid3D->render(*devCamera);
     // cube->render(*devCamera);
     axes->draw(_mainShader.get());
     equation->draw(_mainShader.get());
 }
 
-
-void Application::update(float deltaTime) {
+void Application::update(float deltaTime)
+{
     activeCamera->setDragging(_isDragging);
     activeCamera->update(deltaTime);
 }
 
-
-
-void Application::run() { 
-    std::cout << "Running application..." << std::endl; 
+void Application::run()
+{
+    std::cout << "Running application..." << std::endl;
     glEnable(GL_LINE_SMOOTH);
     glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
 
     lastFrame = static_cast<float>(glfwGetTime());
-    glPolygonMode(GL_FRONT_AND_BACK , GL_LINE);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-    //vertices.push_back(glm::vec3(5,4, 3));
-    //vertices.push_back(glm::vec3(5-1,3, 2));
+    // vertices.push_back(glm::vec3(5,4, 3));
+    // vertices.push_back(glm::vec3(5-1,3, 2));
 
-
-    while(!glfwWindowShouldClose(this->window)) {
+    while (!glfwWindowShouldClose(this->window))
+    {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // Clear the color and depth
 
-        //Process input
+        // Process input
         float currentFrame = static_cast<float>(glfwGetTime());
         deltaTime = currentFrame - lastFrame;
-        lastFrame = currentFrame; 
+        lastFrame = currentFrame;
         processInput(deltaTime);
 
         _mainShader->use();
-        _mainShader->setMat4("view",activeCamera->getViewMatrix());
+        _mainShader->setMat4("view", activeCamera->getViewMatrix());
 
         render(deltaTime);
         update(deltaTime);
@@ -182,78 +207,84 @@ void Application::run() {
     }
 }
 
-
-
-
-Application::~Application() { 
-    std::cout << "Application stopped!" << std::endl; 
+Application::~Application()
+{
+    std::cout << "Application stopped!" << std::endl;
 }
 
-
-void Application::updateProjectionMatrix() { 
+void Application::updateProjectionMatrix()
+{
     float aspectRatio = static_cast<float>(WIN_WIDTH) / static_cast<float>(WIN_HEIGHT);
     float halfHeight = WIN_HEIGHT / 2.0f;
     float halfWidth = aspectRatio * halfHeight;
-    projection = glm::perspective(glm::radians(45.0f), (float)WIN_WIDTH / (float) WIN_HEIGHT, 0.1f, 100.0f);
+    projection = glm::perspective(glm::radians(45.0f), (float)WIN_WIDTH / (float)WIN_HEIGHT, 0.1f, 100.0f);
     devCamera->setProjectionMatrix(projection);
-    if(_mainShader->ID != 0) {
+    if (_mainShader->ID != 0)
+    {
         _mainShader->use();
         _mainShader->setMat4("projection", projection); // Set the projection matrix in the shader
         // _mainShader->setMat4("model" ,glm::mat4(1.0f));
-
-    } else {
+    }
+    else
+    {
         std::cerr << "Error updating Projection Matrix: Shader not initialized!" << std::endl;
-    }   
+    }
 }
 
-void Application::updateViewMatrix()  const{
+void Application::updateViewMatrix() const
+{
     // Update the view matrix if needed
     // This can be used to set camera position, orientation, etc.
     // For now, we will just print the current projection matrix
     glm::mat4 view = devCamera->getViewMatrix(); // Identity matrix for view
-    if(_mainShader->ID != 0) {
+    if (_mainShader->ID != 0)
+    {
         _mainShader->use();
         _mainShader->setMat4("view", view); // Set the view matrix in the shader
-    } else {
+    }
+    else
+    {
         std::cerr << "Error updating View Matrix: Shader not initialized!" << std::endl;
-    }   
+    }
 }
 
-
-void Application::setupCallbacks(){ 
+void Application::setupCallbacks()
+{
     glfwSetFramebufferSizeCallback(this->window, framebuffer_size_callback);
     glfwSetMouseButtonCallback(this->window, mouseButton_callback);
     glfwSetCursorPosCallback(this->window, cursor_pos_callback);
     glfwSetKeyCallback(this->window, key_callback);
 }
 
+void Application::framebuffer_size_callback(GLFWwindow *window, int width, int height)
+{
+    glViewport(0, 0, width, height);
+    Application *app = static_cast<Application *>(glfwGetWindowUserPointer(window));
+    if (app)
+    {
+        app->WIN_WIDTH = width;
+        app->WIN_HEIGHT = height;
+    }
+}
 
+void Application::cursor_pos_callback(GLFWwindow *window, double xPosIn, double yPosIn)
+{
+    Application *app = Application::getApplicationPtr(window);
 
-
-void Application::framebuffer_size_callback(GLFWwindow* window, int width, int height) {
-            glViewport(0, 0, width, height);
-            Application* app = static_cast<Application*>(glfwGetWindowUserPointer(window));
-            if(app) {
-                app->WIN_WIDTH = width;
-                app->WIN_HEIGHT = height;
-            }
-        }   
-
-void Application::cursor_pos_callback(GLFWwindow* window, double xPosIn, double yPosIn) { 
-    Application * app = Application::getApplicationPtr(window);
-
-
-    if(!app ){ 
-        std::cerr<< "(cursor_pos_callback) Failed getting window:" << std::endl;
+    if (!app)
+    {
+        std::cerr << "(cursor_pos_callback) Failed getting window:" << std::endl;
         return;
     }
 
-    if (app-> _isDevCamEnabled || app->_isDragging) {
+    if (app->_isDevCamEnabled || app->_isDragging)
+    {
         float xpos = static_cast<float>(xPosIn);
         float ypos = static_cast<float>(yPosIn);
-        if(app->_firstMouse) { 
+        if (app->_firstMouse)
+        {
             app->_lastX = xpos;
-            app-> _lastY = ypos;
+            app->_lastY = ypos;
             app->_firstMouse = false;
         }
 
@@ -261,52 +292,62 @@ void Application::cursor_pos_callback(GLFWwindow* window, double xPosIn, double 
         float yOffset = app->_lastY - ypos;
 
         app->_lastX = xpos;
-        app->_lastY  = ypos;
+        app->_lastY = ypos;
         app->activeCamera->handleMouseMovement(xOffset, yOffset, GL_TRUE);
     }
-
 }
 
-
-void Application::key_callback(GLFWwindow* window, int key, int scancode, int action, int mods){ 
-    Application* app = getApplicationPtr(window);
-    if  (key == GLFW_KEY_H && action == GLFW_PRESS) { 
-        if(app-> _isCursorHidden){
-            glfwSetInputMode(window,GLFW_CURSOR,GLFW_CURSOR_NORMAL);
-            app-> _isCursorHidden= false;
+void Application::key_callback(GLFWwindow *window, int key, int scancode, int action, int mods)
+{
+    Application *app = getApplicationPtr(window);
+    if (key == GLFW_KEY_H && action == GLFW_PRESS)
+    {
+        if (app->_isCursorHidden)
+        {
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+            app->_isCursorHidden = false;
             GLOBAL::IS_CURSOR_DISABLED = false;
         }
-        else{
-            glfwSetInputMode(window,GLFW_CURSOR,GLFW_CURSOR_DISABLED);
-            app-> _isCursorHidden=true;
+        else
+        {
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+            app->_isCursorHidden = true;
             GLOBAL::IS_CURSOR_DISABLED = true;
         }
     }
-    if (key == GLFW_KEY_C && action == GLFW_PRESS){ 
-        if(app->_isDevCamEnabled){ 
+    if (key == GLFW_KEY_C && action == GLFW_PRESS)
+    {
+        if (app->_isDevCamEnabled)
+        {
             app->activeCamera = app->orbitCamera.get();
-            app-> _isDevCamEnabled = false;
+            app->_isDevCamEnabled = false;
         }
-        else { 
+        else
+        {
             app->activeCamera = app->devCamera.get();
             app->_isDevCamEnabled = true;
         }
     }
 }
 
-void Application::mouseButton_callback(GLFWwindow* window, int button, int action, int mods) { 
-    Application* app = getApplicationPtr(window);
-    if(button == GLFW_MOUSE_BUTTON_LEFT) { 
-        if(action == GLFW_PRESS){ 
-            app->_isDragging =  true;
-            glfwGetCursorPos(window,&app->_lastX, &app->_lastY);
+void Application::mouseButton_callback(GLFWwindow *window, int button, int action, int mods)
+{
+    Application *app = getApplicationPtr(window);
+    if (button == GLFW_MOUSE_BUTTON_LEFT)
+    {
+        if (action == GLFW_PRESS)
+        {
+            app->_isDragging = true;
+            glfwGetCursorPos(window, &app->_lastX, &app->_lastY);
         }
-        else if (action == GLFW_RELEASE) { 
+        else if (action == GLFW_RELEASE)
+        {
             app->_isDragging = false;
         }
     }
 }
 
-bool Application::isDragging() {
+bool Application::isDragging()
+{
     return _isDragging;
 }

@@ -2,7 +2,7 @@
 
 
 int main() { 
-    Application app("Graphisque");
+    Application app(AppSpecs::_default());
     app.run();
     return 0;
 }

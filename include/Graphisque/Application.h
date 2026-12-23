@@ -23,14 +23,24 @@
 
 struct AppSpecs
 {
-    std::string _title;
-    int _width;
-    int _height;
+    std::string title;
+    int width;
+    int height;
+    
+    static AppSpecs _default() { 
+        return AppSpecs { 
+            "Graphisque", 
+            G_WinWidth, 
+            G_WinHeight, 
+        };
+        
+    }
 };
 
 class Application
 {
 private:
+    AppSpecs _specs;
     GLFWwindow *window; // Pointer to the GLFW window
     std::string title;  // Title of the application
     int WIN_WIDTH;      // Width of the window
@@ -41,7 +51,7 @@ private:
     static Application *getApplicationPtr(GLFWwindow *window); // Static method to get the application pointer from GLFW window user pointer
 
     std::unique_ptr<Shader> _mainShader;
-    std::unique_ptr<Camera> devCamera;
+    std::unique_ptr<Camera> devCamera; //Debug  Camera
     Camera* activeCamera; // an observer only variable for the scene camera
     std::unique_ptr<OrbitalCamera> orbitCamera;
 
@@ -61,6 +71,7 @@ public:
     double _lastX, _lastY;
     bool _firstMouse = true;
     Application(const std::string &title = "Default", int width = G_WinWidth, int height = G_WinHeight);
+    Application(const AppSpecs specs); 
     bool init();
     bool initGLFW();
     bool initShader();
