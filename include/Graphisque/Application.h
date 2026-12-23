@@ -42,11 +42,8 @@ class Application
 private:
     AppSpecs _specs;
     GLFWwindow *window; // Pointer to the GLFW window
-    std::string title;  // Title of the application
-    int WIN_WIDTH;      // Width of the window
-    int WIN_HEIGHT;     // Height of the window
     glm::mat4 projection;
-    float deltaTime;
+    float deltaTime; 
     float lastFrame;
     static Application *getApplicationPtr(GLFWwindow *window); // Static method to get the application pointer from GLFW window user pointer
 

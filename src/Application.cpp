@@ -2,8 +2,8 @@
 
 #include "Equations.h"
 
-Application::Application(const std::string &title, int width, int height) : title(title),
-                                                                            WIN_WIDTH(width), WIN_HEIGHT(height), window(nullptr), _lastX(width / 2.0f), _lastY(height / 2.0f), _isCursorHidden(false),
+Application::Application(const std::string &title, int width, int height) : _specs({title, width, height})
+                                                                           , window(nullptr), _lastX(width / 2.0f), _lastY(height / 2.0f), _isCursorHidden(false),
                                                                             _isDevCamEnabled(false)
 {
     std::cout << "Application started with title: " << title
@@ -15,12 +15,9 @@ Application::Application(const std::string &title, int width, int height) : titl
 Application::Application(const AppSpecs specs) :_specs(specs), window(nullptr), _lastX(specs.width / 2.0f), _lastY(specs.height / 2.0f), _isCursorHidden(false),
                                                  _isDevCamEnabled(false)
 {
-    title = specs.title;  // Temporary fix for the ongoing  update
-    WIN_HEIGHT = specs.height;
-    WIN_WIDTH = specs.width;
-    std::cout << "Application started with title: " << title
-              << ", width: " << WIN_WIDTH
-              << ", height: " << WIN_HEIGHT << std::endl;
+    std::cout << "Application started with title: " << _specs.title
+              << ", width: " << _specs.width
+              << ", height: " << _specs.height<< std::endl;
     this->init();
 }
 
@@ -41,7 +38,7 @@ bool Application::init()
         std::cerr << "Failed to initialize GLAD!" << std::endl;
         return false;
     }
-    glViewport(0, 0, WIN_WIDTH, WIN_HEIGHT); // Set the viewport to the window size
+    glViewport(0, 0,_specs.width, _specs.height); // Set the viewport to the window size
     glEnable(GL_DEPTH_TEST);                 // Enable depth testing for 3D rendering
     _isCursorHidden = true;
 
@@ -72,7 +69,7 @@ bool Application::initGLFW()
     glfwWindowHint(GLFW_SAMPLES, 4);
 
     // create window
-    this->window = glfwCreateWindow(WIN_WIDTH, WIN_HEIGHT, title.c_str(), nullptr, nullptr);
+    this->window = glfwCreateWindow(_specs.width,_specs.height, _specs.title.c_str(), nullptr, nullptr);
     if (this->window == nullptr)
     {
         std::cerr << "Failed to create GLFW window!" << std::endl;
@@ -91,7 +88,7 @@ bool Application::initShader()
     try
     {
         _mainShader = std::make_unique<Shader>("./shaders/vertex.vert", "./shaders/fragment.frag");
-        glm::mat4 projection = glm::perspective(glm::radians(45.0f), (float)WIN_WIDTH / WIN_HEIGHT, 0.1f, 100.0f);
+        glm::mat4 projection = glm::perspective(glm::radians(45.0f), (float)_specs.width/_specs.height, 0.1f, 100.0f);
         _mainShader->use();
         _mainShader->setMat4("model", glm::mat4(1.0f));
         _mainShader->setMat4("projection", projection);
@@ -214,10 +211,10 @@ Application::~Application()
 
 void Application::updateProjectionMatrix()
 {
-    float aspectRatio = static_cast<float>(WIN_WIDTH) / static_cast<float>(WIN_HEIGHT);
-    float halfHeight = WIN_HEIGHT / 2.0f;
+    float aspectRatio = static_cast<float>(_specs.width) / static_cast<float>(_specs.height);
+    float halfHeight = _specs.height/ 2.0f;
     float halfWidth = aspectRatio * halfHeight;
-    projection = glm::perspective(glm::radians(45.0f), (float)WIN_WIDTH / (float)WIN_HEIGHT, 0.1f, 100.0f);
+    projection = glm::perspective(glm::radians(45.0f), static_cast<float>( _specs.width)/ static_cast<float>(_specs.height), 0.1f, 100.0f);
     devCamera->setProjectionMatrix(projection);
     if (_mainShader->ID != 0)
     {
@@ -262,8 +259,8 @@ void Application::framebuffer_size_callback(GLFWwindow *window, int width, int h
     Application *app = static_cast<Application *>(glfwGetWindowUserPointer(window));
     if (app)
     {
-        app->WIN_WIDTH = width;
-        app->WIN_HEIGHT = height;
+        app->_specs.width= width;
+        app->_specs.height = height;
     }
 }
 
