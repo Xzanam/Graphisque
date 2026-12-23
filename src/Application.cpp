@@ -10,7 +10,8 @@ Application::Application(const std::string& title , int width , int height) : ti
 { 
     std::cout << "Application started with title: " << title 
               << ", width: " << width 
-              << ", height: " << height << std::endl; 
+              << ", height: " << height << std::endl;
+    this->init();
 }
 
 Application* Application::getApplicationPtr(GLFWwindow* window) { 
@@ -31,12 +32,12 @@ bool Application::init() {
     glEnable(GL_DEPTH_TEST); // Enable depth testing for 3D rendering
     _isCursorHidden = true;
 
-    devCamera = std::make_shared<Camera>(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    devCamera = std::make_unique<Camera>(glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     devCamera->setPosition(glm::vec3(0.0f, 0.0f, 30.0f));
 
-    orbitCamera = std::make_shared<OrbitalCamera>();
+    orbitCamera = std::make_unique<OrbitalCamera>();
 
-    activeCamera = orbitCamera;
+    activeCamera = orbitCamera.get();
     initShader();
     setupCallbacks();
     initImgui();
@@ -71,7 +72,7 @@ bool Application::initGLFW() {
 
 bool Application::initShader() { 
     try {
-        _mainShader = std::make_shared<Shader>("./shaders/vertex.vert", "./shaders/fragment.frag");
+        _mainShader = std::make_unique<Shader>("./shaders/vertex.vert", "./shaders/fragment.frag");
         glm::mat4 projection = glm::perspective(glm::radians(45.0f),  (float) WIN_WIDTH /  WIN_HEIGHT, 0.1f, 100.0f);
         _mainShader->use();
         _mainShader->setMat4("model", glm::mat4(1.0f));
@@ -137,8 +138,8 @@ void Application::render(float deltaTime){
     // std::cout << "Rendering..." << std::endl;    
     // grid3D->render(*devCamera);
     // cube->render(*devCamera);
-    axes->draw(_mainShader);
-    equation->draw(_mainShader);
+    axes->draw(_mainShader.get());
+    equation->draw(_mainShader.get());
 }
 
 
@@ -283,11 +284,11 @@ void Application::key_callback(GLFWwindow* window, int key, int scancode, int ac
     }
     if (key == GLFW_KEY_C && action == GLFW_PRESS){ 
         if(app->_isDevCamEnabled){ 
-            app->activeCamera = app->orbitCamera;
+            app->activeCamera = app->orbitCamera.get();
             app-> _isDevCamEnabled = false;
         }
         else { 
-            app->activeCamera = app->devCamera;
+            app->activeCamera = app->devCamera.get();
             app->_isDevCamEnabled = true;
         }
     }

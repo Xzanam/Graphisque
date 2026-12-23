@@ -2,9 +2,8 @@
 
 
 int main() { 
-    Application app("Grapher");
-    app.init();
-    app.run(); 
+    Application app("Graphisque");
+    app.run();
     return 0;
 }
 

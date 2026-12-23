@@ -46,7 +46,7 @@ public:
         _vbo->setData(graphPoints);
         _vao->addVertexBuffer(*_vbo, 0, 3, GL_FLOAT);
     }
-    void draw(const std::shared_ptr<Shader>& shader) {
+    void draw(Shader* shader) {
         shader->setMat4("model", glm::mat4(1.0f));
         shader->setVec3("objectColor", color);
         glPointSize(3.0f);

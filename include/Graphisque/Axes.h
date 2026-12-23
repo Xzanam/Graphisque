@@ -195,7 +195,7 @@ class Axis{
             _color = color;
         }
 
-        void draw(const std::shared_ptr<Shader>& shader) { 
+        void draw(Shader* shader) { 
             shader-> use();
             shader->setVec3("objectColor", _color);
             shader->setMat4("model", _model);
@@ -268,7 +268,7 @@ class Axes {
 
         }
 
-        void draw(const std::shared_ptr<Shader>& shader) { 
+        void draw(Shader* shader) { 
             xAxis.draw(shader);
             yAxis.draw(shader);
             zAxis.draw(shader);
